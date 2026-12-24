@@ -35,7 +35,7 @@ def check_package(package):
     return folder
 
 
-def stage_files(package, stage):
+def stage_files(root, package, stage):
     wanted = {"mod.txt", *package["include"]}
     files = subprocess.check_output(["git", "ls-files", "--stage", "-z"])
     found = set()
@@ -49,8 +49,8 @@ def stage_files(package, stage):
             continue
         for part in name.split("/"):
             check_name(part, "archive member")
-        source = Path(name)
-        if attributes.split()[0] not in {"100644", "100755"} or source.resolve() != source.absolute():
+        source = root / name
+        if attributes.split()[0] not in {"100644", "100755"} or source.resolve() != source:
             raise ValueError(f"Not a regular Git file: {name}")
         target = stage / name
         if target.exists():
@@ -95,13 +95,16 @@ def check_manifest(mod, tag, releases, selected):
 
 
 def build(repository, tag):
-    package = json.loads(Path(".github/superblt/package.json").read_text(encoding="utf-8"))
+    # The checkout itself may be reached through a Windows short path or junction.
+    # Resolve that prefix once, but still reject redirects inside the repository.
+    root = Path.cwd().resolve(strict=True)
+    package = json.loads((root / ".github/superblt/package.json").read_text(encoding="utf-8"))
     folder = check_package(package)
     if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("Expected a GitHub repository: OWNER/REPO")
     with tempfile.TemporaryDirectory() as temp:
         stage = Path(temp) / folder
-        selected = stage_files(package, stage)
+        selected = stage_files(root, package, stage)
         mod = json.loads((stage / "mod.txt").read_text(encoding="utf-8"))
         releases = f"https://github.com/{repository}/releases"
         metadata = [{
@@ -110,8 +113,8 @@ def build(repository, tag):
             "patchnotes_url": f"{releases}/tag/{tag}",
             "download_url": f"{releases}/download/{tag}/latest.zip",
         }]
-        output = Path("release-output")
-        if output.resolve() != output.absolute():
+        output = root / "release-output"
+        if output.resolve() != output:
             raise ValueError("release-output must not be a link")
         output.mkdir(exist_ok=True)
         for name in ("latest.zip", "meta.json"):

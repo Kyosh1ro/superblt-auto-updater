@@ -50,6 +50,42 @@ class BuildTests(unittest.TestCase):
             cwd=self.root, capture_output=True, text=True,
         )
 
+    def link_directory(self, target, link):
+        if sys.platform == "win32":
+            # A junction needs no developer mode or administrator privileges.
+            import _winapi
+            _winapi.CreateJunction(str(target.resolve()), str(link))
+            self.addCleanup(link.rmdir)
+        else:
+            link.symlink_to(target, target_is_directory=True)
+            self.addCleanup(link.unlink)
+
+    def test_checkout_reached_through_directory_alias(self):
+        alias_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(alias_dir.cleanup)
+        alias = Path(alias_dir.name) / "checkout"
+        self.link_directory(self.root, alias)
+        self.root = alias
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.out / "meta.json").is_file())
+
+    def test_rejects_directory_alias_in_payload(self):
+        scripts = self.root / "lua"
+        moved = self.root / "other"
+        scripts.rename(moved)
+        self.link_directory(moved, scripts)
+        self.reject("Not a regular Git file: lua/sub/test.lua")
+
+    def test_rejects_directory_alias_at_output(self):
+        other = self.root / "other"
+        other.mkdir()
+        self.link_directory(other, self.out)
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("release-output must not be a link", result.stderr)
+        self.assertEqual(list(other.iterdir()), [])
+
     def test_release_matches_extracted_mod(self):
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stderr)
