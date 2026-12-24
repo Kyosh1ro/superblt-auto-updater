@@ -1,0 +1,15 @@
+{
+  "name": "Example Mod",
+  "description": "A minimal PAYDAY 2 mod with SuperBLT updates.",
+  "author": "Your Name",
+  "version": "1.0.0",
+  "blt_version": 2,
+  "updates": [
+    {
+      "identifier": "example_mod",
+      "host": {
+        "meta": "https://github.com/OWNER/REPO/releases/latest/download/meta.json"
+      }
+    }
+  ]
+}
