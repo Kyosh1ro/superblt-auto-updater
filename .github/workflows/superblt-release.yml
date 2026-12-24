@@ -22,6 +22,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     env:
+      KIT_REPOSITORY: Kyosh1ro/superblt-auto-updater
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - name: Require a version tag before checkout
@@ -43,11 +44,29 @@ jobs:
       - name: Test release tools
         run: python -B -m unittest discover -s .github/superblt -v
 
+      - name: Test the author kit and an independent mod
+        if: github.repository == env.KIT_REPOSITORY
+        run: python -B -m unittest discover -s .github/kit -v
+
+      - name: Build the author kit from the tagged commit
+        if: github.repository == env.KIT_REPOSITORY
+        shell: pwsh
+        run: python -B .github/kit/build_kit.py "$env:RELEASE_TAG"
+
+      - name: Upload the author kit
+        if: github.repository == env.KIT_REPOSITORY
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:RELEASE_TAG "release-output/SuperBLT-Auto-Updater-$env:RELEASE_TAG.zip" --repo $env:GITHUB_REPOSITORY --clobber
+
       - name: Build and hash the mod
+        if: github.repository != env.KIT_REPOSITORY
         shell: pwsh
         run: python -B .github/superblt/build.py "$env:GITHUB_REPOSITORY" "$env:RELEASE_TAG"
 
       - name: Upload the ZIP before advertising its hash
+        if: github.repository != env.KIT_REPOSITORY
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

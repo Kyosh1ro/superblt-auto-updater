@@ -17,3 +17,6 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -B -m unittest discover -s .github/superblt -v
+      - name: Check the downloadable author kit
+        if: github.repository == 'Kyosh1ro/superblt-auto-updater'
+        run: python -B -m unittest discover -s .github/kit -v

@@ -1,8 +1,12 @@
 # SuperBLT Auto-Updater
 
+[![Latest release](https://img.shields.io/github/v/release/Kyosh1ro/superblt-auto-updater?label=release)](https://github.com/Kyosh1ro/superblt-auto-updater/releases/latest)
+[![Tests](https://github.com/Kyosh1ro/superblt-auto-updater/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kyosh1ro/superblt-auto-updater/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Publish a GitHub Release for your PAYDAY 2 mod. GitHub Actions builds **`latest.zip`** for players and **`meta.json`** for [SuperBLT](https://superblt.znix.xyz/). SuperBLT checks the installed files and offers the update in game.
 
-[**Use this template**](https://github.com/Kyosh1ro/superblt-auto-updater/generate) · [Add to an existing mod](#existing-mod) · [Test locally](#test-locally)
+[**Use this template**](https://github.com/Kyosh1ro/superblt-auto-updater/generate) · [**Download the kit**](https://github.com/Kyosh1ro/superblt-auto-updater/releases/latest) · [Add to an existing mod](#existing-mod) · [Test locally](#test-locally)
 
 This is a release tool for mod authors, **not a mod to install**. No extra Lua updater, separate web server, personal access token or bundled executable. After setup, your repository runs independently of this one.
 
@@ -12,17 +16,17 @@ Use a **public** GitHub repository with Actions enabled, one mod at the reposito
 
 ### New mod
 
-Choose **Use this template → Create a new repository**. Edit the included `mod.txt` and add your mod files. The starter manifest has no gameplay hooks. Replace this README with your own player instructions and choose a license for your mod; keep the [MIT notice](LICENSE) for the tooling.
+Choose **Use this template → Create a new repository**. Edit the included `mod.txt` and add your mod files. The starter manifest has no gameplay hooks. Replace this README with your own player instructions and choose a license for your mod; if you replace the root license, move the [MIT notice](LICENSE) to `.github/superblt/LICENSE` first. The `.github/kit/` directory is only for publishing this template and can be removed from your copy.
 
 ### Existing mod
 
-Copy these paths into your repository, preserving the directory structure:
+Download **`SuperBLT-Auto-Updater-vX.Y.Z.zip`** from the [latest release](https://github.com/Kyosh1ro/superblt-auto-updater/releases/latest). Extract it **outside** your mod. Open the `SuperBLT-Auto-Updater` folder and copy only these paths into your repository, preserving the directory structure:
 
 - [`.github/workflows/superblt-release.yml`](.github/workflows/superblt-release.yml)
 - [`.github/superblt/`](.github/superblt/) including its tests and `package.json`
 - [The MIT notice](LICENSE) as `.github/superblt/LICENSE` if you have a separate mod license.
 
-Keep your own `mod.txt`, README and license. Add `/release-output/` to `.gitignore` for local builds. The [push and PR checks](.github/workflows/check.yml) are optional. Disable any other workflow that publishes assets with the same names.
+Keep your own `mod.txt`, README and license. Use the included `mod.txt` as an example, not a replacement. Add `/release-output/` to `.gitignore` for local builds. The [push and PR checks](.github/workflows/check.yml) are optional. Disable any other workflow that publishes assets with the same names.
 
 ### 1. Configure `mod.txt`
 
@@ -60,6 +64,8 @@ Edit [`.github/superblt/package.json`](.github/superblt/package.json). For examp
 Use simple Windows-compatible ASCII names (letters, digits, spaces, `_`, `-`, `.`, parentheses). No dotfiles, symlinks or submodules. Missing entries, missing hook scripts and missing manifest images fail the build. Only include folders intended for public distribution.
 
 ## Publish an update
+
+The workflow checks the full GitHub repository name. Only `Kyosh1ro/superblt-auto-updater` publishes the development kit. In **your** repository it builds a player ZIP and SuperBLT metadata, even if your repository has the same name under another owner. No mode setting is required.
 
 1. Set `version` to a string like `1.2.3`. Commit and push your mod, configuration and workflow together.
 2. In **Releases → Draft a new release**, target that commit and create the matching tag `v1.2.3`. Use three numbers without leading zeros or suffixes. Add your notes, mark it as the latest stable release and **publish**. Pushing a tag alone does not run the release workflow.
